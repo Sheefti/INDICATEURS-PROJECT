@@ -1,0 +1,380 @@
+{
+    "projects":[
+        {
+            "localisation":"godzilla",
+            "key":"BFZRCH",
+            "projectJiraKey":["BFZRCH"],
+            "projectName":"Paiements",
+            "board": 4948,
+            "originBoardId": 4948,
+            "stopSprint":"4",
+            "withWeekEnd":false,
+            "offsetTicketBySprint":0,
+            "fluxOverDay":60,
+            "leadTimeForDay":90,
+            "dayForDureeByComplexite":180,
+            "percentageExclusion":10,
+            "modeComplexite":false,
+            "maxDayInVersion":147,
+            "showVersionMoreXTickets":10,
+            "nbLastVersionLoad":40,
+            "nbWeekInSprint":3,
+            "numberOfSprintForAnoInc":10,
+            "objectifSLE70":10,
+            "objectifSLE85":15,
+            "labelSLEOK":"SLE-OK",
+            "labelSLEKO":"SLE-KO",
+            "filtreSupp":"AND updated >= -52w AND issuetype != Automatisation",
+            "fiedsSupp":"",
+            "mode":"scrumban",
+            "anomalie": ["Anomalie - Recette", "Anomalie - PREX REC"],
+            "incident": ["Incident - Production", "Anomalie - Production"],
+            "anomalieString": "\"Anomalie - Recette\", \"Anomalie - PREX REC\"",
+            "incidentString": "\"Incident - Production\", \"Anomalie - Production\"",
+            "scrummaster":"Marc Frogier",
+            "productowner":"Cédrick Hatchi",
+            "deliverylead":"Valentin Marechal",
+            "responsablesolution":"Ozkan Karakoc",
+            "chefprojet":"",
+            "withDivisionDEV":true,
+            "labelDivisionDev":"Code Revue",
+            "withActions":true,
+            "projectActions":"DPDRCH",
+            "issuesActions":["Dépendances", "Problèmes", "Action", "Risques"],
+            "filtreSuppActions":"AND updated >= -52w",
+            "anoIncIsDone":"dateMiseEnProd",
+            "delaiVAPROD":9,
+            "dayInSprint":10,
+            "ignoreSprints":[
+            ],
+            "enumActionStatus": [
+                {
+                    "code":"1_Idée",
+                    "etat":"0"
+                },
+                {
+                    "code":"A_FAIRE",
+                    "etat":"0"
+                },
+                {
+                    "code":"EN_COURS",
+                    "etat":"1"
+                },
+                {
+                    "code":"Terminee",
+                    "etat":"2"
+                },
+                {
+                    "code":"D2_Terminee",
+                    "etat":"2"
+                }
+            ],
+            "enumEpicStatus": [
+                {
+                    "code":"1_PRÉPARATION",
+                    "etat":"0"
+                },
+                {
+                    "code":"2_FABRICATION",
+                    "etat":"1"
+                },
+                {
+                    "code":"LIVRAISON",
+                    "etat":"2"
+                },
+                {
+                    "code":"MISE EN MARCHÉ",
+                    "etat":"2"
+                }
+            ],
+            "enumStatus": [
+                {
+                    "code":"DSI - En recette",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Abandonné",
+                    "etat":"5",
+                    "enumTime":2,
+                    "ignoreDebit":true
+                },
+                {
+                    "code":"Recette ruche",
+                    "etat":"3",
+                    "enumTime":2
+                },
+                {
+                    "code":"Fabrication",
+                    "etat":"1",
+                    "enumTime":2
+                },
+                {
+                    "code":"Recette métier",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Pret pour livraison",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Fermé",
+                    "etat":"5",
+                    "enumTime":2
+                },
+                {
+                    "code":"Livré RM",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"En instruction",
+                    "etat":"-2",
+                    "enumTime":2
+                },
+                {
+                    "code":"EN INSTRUCTION RUCHE",
+                    "etat":"-2",
+                    "enumTime":2
+                },
+                {
+                    "code":"Instruction ruche",
+                    "etat":"-2",
+                    "enumTime":2
+                },
+                {
+                    "code":"En Instruction Ruche",
+                    "etat":"-2",
+                    "enumTime":1
+                },
+                {
+                    "code":"Recette en cours Ruche",
+                    "etat":"3",
+                    "enumTime":1
+                },
+                {
+                    "code":"En fabrication",
+                    "etat":"1",
+                    "enumTime":1
+                },
+                {
+                    "code":"En attente de fabrication",
+                    "etat":"0",
+                    "enumTime":2
+                },
+                {
+                    "code":"Instruction métier",
+                    "etat":"-3",
+                    "enumTime":2
+                },
+                {
+                    "code":"Ouvert",
+                    "etat":"-3",
+                    "enumTime":2
+                },
+                {
+                    "code":"1_Idée",
+                    "etat":"-3",
+                    "enumTime":2
+                },
+                {
+                    "code":"Créé",
+                    "etat":"-3"
+                },
+                {
+                    "code":"A_Faire",
+                    "etat":"-3",
+                    "enumTime":2
+                },
+                {
+                    "code":"B1_Priorisation",
+                    "etat":"-3",
+                    "enumTime":2
+                },
+                {
+                    "code":"A1_Creation",
+                    "etat":"-3",
+                    "enumTime":2
+                },
+                {
+                    "code":"Raffinage en cours",
+                    "etat":"-2",
+                    "enumTime":1
+                },
+                {
+                    "code":"En instruction métier",
+                    "etat":"-2",
+                    "enumTime":1
+                },
+                {
+                    "code":"Rédaction en cours",
+                    "etat":"-2",
+                    "enumTime":1
+                },
+                {
+                    "code":"Spécifications en cours",
+                    "etat":"-2",
+                    "enumTime":1
+                },
+                {
+                    "code":"B2_Analyse",
+                    "etat":"-2",
+                    "enumTime":1
+                },
+                {
+                    "code":"Raffinage fait",
+                    "etat":"-1",
+                    "enumTime":2
+                },
+                {
+                    "code":"B3_Chiffrage",
+                    "etat":"-1",
+                    "enumTime":1
+                },
+                {
+                    "code":"B4_Validation_de_l'offre",
+                    "etat":"-1",
+                    "enumTime":2
+                },
+                {
+                    "code":"Ready_to_dev_sprint",
+                    "etat":"0",
+                    "enumTime":2
+                },
+                {
+                    "code":"B5_Prise_En_Compte",
+                    "etat":"0",
+                    "enumTime":2
+                },
+                {
+                    "code":"B5_A_faire",
+                    "etat":"0",
+                    "enumTime":2
+                },
+                {
+                    "code":"En_cours",
+                    "etat":"1",
+                    "enumTime":1
+                },
+                {
+                    "code":"EN_COURS",
+                    "etat":"1",
+                    "enumTime":1
+                },
+                {
+                    "code":"C1_Realisation",
+                    "etat":"1",
+                    "enumTime":1
+                },
+                {
+                    "code":"C2_Integration",
+                    "etat":"1.1",
+                    "enumTime":1
+                },
+                {
+                    "code":"En intégration",
+                    "etat":"1.1",
+                    "enumTime":1
+                },
+                {
+                    "code":"Done Dev",
+                    "etat":"1.1",
+                    "enumTime":2
+                },
+                {
+                    "code":"En revue",
+                    "etat":"1.1",
+                    "enumTime":1
+                },
+                {
+                    "code":"C1_En_revue",
+                    "etat":"1.1",
+                    "enumTime":1
+                },
+                {
+                    "code":"A RECETTER",
+                    "etat":"2",
+                    "enumTime":2
+                },
+                {
+                    "code":"A TESTER EN REC",
+                    "etat":"2",
+                    "enumTime":2
+                },
+                {
+                    "code":"Intégration validée",
+                    "etat":"2",
+                    "enumTime":2
+                },
+                {
+                    "code":"C3_Integration_Validee",
+                    "etat":"2",
+                    "enumTime":2
+                },
+                {
+                    "code":"En recette",
+                    "etat":"3",
+                    "enumTime":1
+                },
+                {
+                    "code":"C4_Recette",
+                    "etat":"3",
+                    "enumTime":1
+                },
+                {
+                    "code":"Recette terminée",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"C5_Recette_Validee",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Recette metier à faire",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Recette en cours métier",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Livrée en prex",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"Recette métier validée",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"A livrer en prod",
+                    "etat":"4",
+                    "enumTime":2
+                },
+                {
+                    "code":"ABANDONNEE",
+                    "etat":"5",
+                    "enumTime":1,
+                    "ignoreDebit":true
+                },
+                {
+                    "code":"D2_Terminee",
+                    "etat":"5",
+                    "enumTime":1
+                },
+                {
+                    "code":"D1_Production",
+                    "etat":"5",
+                    "enumTime":1
+                }
+            ]
+        }
+    ]
+}
