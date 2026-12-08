@@ -115,6 +115,7 @@ class ProjectDAO {
             this.insertStatuses(projectId, data.status || []);
             this.insertActionStatuses(projectId, data.actionStatus || []);
             this.insertEpicStatuses(projectId, data.epicStatus || []);
+            this.insertMappingColumns(projectId, data.columns || []);
             this.insertAnomalies(projectId, data.anomalies || []);
             this.insertIncidents(projectId, data.incidents || []);
             return projectId;
@@ -202,6 +203,18 @@ class ProjectDAO {
     }
 
 
+    // Remplace un projet existant (suppression puis recréation) de façon atomique.
+    replace(key, projectData) {
+        const transaction = db.transaction(() => {
+            const deletedRows = this.deleteByKey(key);
+            if (!deletedRows) {
+                throw new Error(`Impossible de supprimer le projet ${key}`);
+            }
+            return this.create(projectData);
+        });
+        return transaction();
+    }
+
     findByKey(key) {
         const project = db.prepare(`SELECT * FROM PROJECT WHERE key = ?`).get(key);
         if (!project) {
@@ -220,7 +233,7 @@ class ProjectDAO {
         const epicStatuses = db.prepare(`SELECT code, etat FROM EPIC_STATUS WHERE project_id = ?`).all(project.id);
         project.enumEpicStatus = epicStatuses.map(status => ({code: status.code, etat: status.etat}));
 
-        const mappingColumns = db.prepare(`SELECT code AS id, label, position FROM PROJECT_MAPPING_COLUMN WHERE project_id = ? ORDER BY position ASC`).all(project.id);
+        const mappingColumns = db.prepare(`SELECT code AS id, label, position, parent_code AS parentCode FROM PROJECT_MAPPING_COLUMN WHERE project_id = ? ORDER BY position ASC`).all(project.id);
         project.columnLabels = mappingColumns;
 
         const anomalies = db.prepare(`SELECT anomalieType.label FROM PROJECT_ANOMALIE projectAnomalie INNER JOIN ANOMALIE_TYPE anomalieType ON anomalieType.id = projectAnomalie.anomalie_type_id WHERE projectAnomalie.project_id = ? ORDER BY projectAnomalie.rowid ASC`).all(project.id);

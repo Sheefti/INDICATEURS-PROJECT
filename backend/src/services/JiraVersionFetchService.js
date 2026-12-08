@@ -1,14 +1,14 @@
 import fetch from 'node-fetch';
 import _ from 'lodash';
-import { HttpsProxyAgent } from 'https-proxy-agent';
+import { createJiraProxyAgent } from "../utils/ProxyUtils.js";
 import { isBefore, addDays } from 'date-fns';
 const { JIRA_BASE_URL, JIRA_API_TOKEN, PROXY_HOST, PROXY_PORT, DEFAULT_MAX_RESULTS, PJ_EPIC, PJ_COMPLEXITE, PJ_SPRINTS, PJ_EPIC_NAME } = process.env;
 
 var options;
 class JiraVersionFetchService {
     constructor() {
-        let proxyUrl = `http://${PROXY_HOST}:${PROXY_PORT}`;
-        let proxyAgent = new HttpsProxyAgent(proxyUrl);
+        // Le proxy est optionnel : absent ou invalide, les appels Jira partent en direct.
+        let proxyAgent = createJiraProxyAgent(PROXY_HOST, PROXY_PORT);
         options = {
             method: 'GET',
             agent: proxyAgent,

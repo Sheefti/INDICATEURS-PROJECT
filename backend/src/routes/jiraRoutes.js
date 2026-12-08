@@ -1,5 +1,5 @@
 import express from 'express';
-import { getAllSprints, getTicketsForSprint, getAllTickets, getVersions, getLastVersion, getCreatedAddedTicketsDuringSprint } from "../controllers/jiraController.js";
+import { getAllSprints, getTicketsForSprint, getAllTickets, getVersions, getLastVersions, getCreatedAddedTicketsDuringSprint } from "../controllers/jiraController.js";
 
 const router = express.Router();
 
@@ -8,6 +8,6 @@ router.post('/sprints/:board/project/:projectKey/getCreatedAddedTicketsDuringSpr
 router.post('/project/:projectJiraKey/sprint/:sprintId', getTicketsForSprint);
 router.post('/project/:projectJiraKey', getAllTickets);
 router.post('/versions/:projectKey', getVersions);
-router.post('/versions/:projectKey/last', getLastVersion);
+router.post('/versions/:projectKey/last', getLastVersions);
 
 export default router;

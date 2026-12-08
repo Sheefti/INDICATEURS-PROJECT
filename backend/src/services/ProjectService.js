@@ -5,10 +5,11 @@ import ProjectDAO from "../DAO/ProjectDAO.js";
 import ProjectMapper from "../mappers/ProjectMapper.js";
 import ProjectResponseMapper from "../mappers/ProjectResponseMapper.js";
 import AuditLogService from "./AuditLogService.js";
-import { DEFAULT_CYCLE_TIME_START, DEFAULT_CYCLE_TIME_END } from "../constants/WorkflowConstants.js";
+import { validateImportedMapping } from "./ProjectServiceMappingSettings.js";
+import { DEFAULT_CYCLE_TIME_START, DEFAULT_CYCLE_TIME_END, WORKFLOW_STAGES } from "../constants/WorkflowConstants.js";
 
 const PROJECT_DEFAULTS = {
-    stopSprint: "4",
+    stopSprint: WORKFLOW_STAGES.MEP,
     modeComplexite: false,
     offsetTicketBySprint: 0,
     nbWeekInSprint: 3,
@@ -163,6 +164,7 @@ class ProjectService {
     }
 
     async createProject(projectData) {
+        validateImportedMapping(projectData?.columnLabels, projectData?.enumStatus);
         const mappedProject = ProjectMapper.map(projectData);
         const projectId = ProjectDAO.create(mappedProject);
         AuditLogService.log("PROJECT_CREATE", projectData.key);
@@ -186,6 +188,7 @@ class ProjectService {
                 throw new Error("Le champ projectName est obligatoire");
             }
 
+            validateImportedMapping(project.columnLabels, project.enumStatus);
             const projectWithDefaults = this.applyProjectDefaults(project);
             const existingProject = ProjectDAO.findByKey(project.key);
             if (dryRun) {
@@ -200,12 +203,9 @@ class ProjectService {
                 }
 
                 if (strategy === "update") {
-                    const deletedRows = ProjectDAO.deleteByKey(project.key);
-                    if (!deletedRows) {
-                        throw new Error(`Impossible de supprimer le projet ${project.key}`);
-                    }
+                    // Suppression et recréation dans une seule transaction : en cas d'erreur, l'ancien projet est conservé.
                     const mappedProject = ProjectMapper.map(projectWithDefaults);
-                    const projectId = ProjectDAO.create(mappedProject);
+                    const projectId = ProjectDAO.replace(project.key, mappedProject);
                     AuditLogService.log("PROJECT_UPDATE", project.key);
                     results.push({key: project.key, status: "updated", projectId});
                     continue;

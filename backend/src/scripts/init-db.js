@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { runMigrations } from './migrations.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DB_PATH = path.join(__dirname, '../../data/database.sqlite3');
@@ -139,6 +140,7 @@ CREATE TABLE IF NOT EXISTS PROJECT_MAPPING_COLUMN (
     code            VARCHAR(20) NOT NULL,
     label           VARCHAR(255) NOT NULL DEFAULT '',
     position        INTEGER NOT NULL DEFAULT 0,
+    parent_code     VARCHAR(20),
     FOREIGN KEY (project_id) REFERENCES PROJECT(id) ON DELETE CASCADE,
     UNIQUE(project_id, code)
 );
@@ -231,6 +233,8 @@ CREATE INDEX IF NOT EXISTS idx_project_incident_type    ON PROJECT_INCIDENT(inci
 
 try {
     db.exec(schema);
+    // Applique les migrations sur une base créée par une version précédente du schéma.
+    runMigrations(db);
     console.log(`Base initialisé : ${DB_PATH}`);
 
     const tables = db

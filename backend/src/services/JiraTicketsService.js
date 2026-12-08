@@ -5,7 +5,7 @@ import {mapIssueToTicket} from "../mappers/TicketMapper.js";
 import _ from 'lodash';
 import moment from 'moment';
 import { subDays, isBefore, isAfter } from 'date-fns';
-import { getEpics } from './epicService.js';
+import { getEpics } from './EpicService.js';
 
 class JiraTicketsService {
 

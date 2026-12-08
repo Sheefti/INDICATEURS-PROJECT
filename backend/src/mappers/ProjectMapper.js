@@ -48,6 +48,7 @@ class ProjectMapper {
             status: project.enumStatus ?? [],
             actionStatus: project.enumActionStatus ?? [],
             epicStatus: project.enumEpicStatus ?? [],
+            columns: project.columnLabels ?? [],
             anomalies: project.anomalie ?? [],
             incidents: project.incident ?? []
         };

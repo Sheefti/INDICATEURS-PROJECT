@@ -1,7 +1,9 @@
 import _ from 'lodash';
 import moment from 'moment';
 
-import { getCycleTimeColumnCodes, createCycleTimeCalculator, getConfiguredCycleTime } from "../services/CycleTimeService.js";
+import { getCycleTimeColumnCodes, getCycleTimeEndCodes, createCycleTimeCalculator, getConfiguredCycleTime } from "../services/CycleTimeService.js";
+import { getProjectWorkflow } from "../services/WorkflowResolver.js";
+import { WORKFLOW_STAGES } from "../constants/WorkflowConstants.js";
 
 const { PJ_EPIC, PJ_COMPLEXITE, PJ_SPRINTS, PJ_EPIC_NAME, PJ_ETIQUETTES, PJ_LIEN_EPIC} = process.env;
 
@@ -14,6 +16,7 @@ function mapIssueToTicket(issue, project, sprintId) {
     var enumStatus = _.get(project, "enumStatus", []);
     var labelSLEOK = _.get(project, "labelSLEOK", "SLE-OK");
     var labelSLEKO = _.get(project, "labelSLEKO", "SLE-KO");
+    const workflow = getProjectWorkflow(project);
     let result = getChangeLogStatus(_.get(issue, "changelog", []), enumStatus);
     let changelogStatus = result.changelogStatus;
     let errorMappingStatus = result.errorMappingStatus;
@@ -28,19 +31,19 @@ function mapIssueToTicket(issue, project, sprintId) {
     let dateToAddSprint = getDateToAddSprint(_.get(issue, "changelog", []), sprintId, _.get(issue, "fields.created"));
     let dateToDeleteSprint = getDateToDeleteSprint(_.get(issue, "changelog", []), sprintId);
     let status = {code: currentStatusCode, etat: _.get(currentEnumStatus, "etat"), ignoreDebit: _.get(currentEnumStatus, "ignoreDebit", false),};
-    let dateDone = getDateDone(changelogStatus, status, _.get(issue, "fields.created"));
-    let dateMiseEnProd = getDateMiseEnProd(changelogStatus, dateDone);
-    let dateRecette = getDateRecette(changelogStatus, dateMiseEnProd);
-    let dateBacklogRecette = getDateBacklogRecette(changelogStatus, dateRecette);
-    let dateLivraisonRecette = getDateLivraisonRecette(changelogStatus, dateBacklogRecette);
-    let dateEnCours = getDateEnCours(changelogStatus, dateLivraisonRecette);
-    let datePretAFaire = getDatePretAFaire(changelogStatus, dateEnCours);
-    let dateAffinage = getDateAffinage(changelogStatus, datePretAFaire);
-    let dateAnalyse = getDateAnalyse(changelogStatus, dateAffinage);
+    let dateDone = getDateDone(changelogStatus, status, _.get(issue, "fields.created"), workflow);
+    let dateMiseEnProd = getDateMiseEnProd(changelogStatus, dateDone, workflow);
+    let dateRecette = getDateRecette(changelogStatus, dateMiseEnProd, workflow);
+    let dateBacklogRecette = getDateBacklogRecette(changelogStatus, dateRecette, workflow);
+    let dateLivraisonRecette = getDateLivraisonRecette(changelogStatus, dateBacklogRecette, workflow);
+    let dateEnCours = getDateEnCours(changelogStatus, dateLivraisonRecette, workflow);
+    let datePretAFaire = getDatePretAFaire(changelogStatus, dateEnCours, workflow);
+    let dateAffinage = getDateAffinage(changelogStatus, datePretAFaire, workflow);
+    let dateAnalyse = getDateAnalyse(changelogStatus, dateAffinage, workflow);
     let complexite = _.get(issue, `fields.${PJ_COMPLEXITE}`, 0);
     let ignoreDebit = _.get(status, "ignoreDebit", false);
     const cycleTimeColumnCodes = getCycleTimeColumnCodes(project);
-    const cyclesTimes = getCyclesTimes(changelogStatus, _.get(issue, "fields.created"), status, ignoreDebit, {dateDone, dateMiseEnProd, dateRecette, dateBacklogRecette, dateLivraisonRecette, dateEnCours, datePretAFaire, dateAffinage, dateAnalyse}, cycleTimeColumnCodes);
+    const cyclesTimes = getCyclesTimes(changelogStatus, _.get(issue, "fields.created"), status, ignoreDebit, {dateDone, dateMiseEnProd, dateRecette, dateBacklogRecette, dateLivraisonRecette, dateEnCours, datePretAFaire, dateAffinage, dateAnalyse}, cycleTimeColumnCodes, workflow, getCycleTimeEndCodes(project));
     let sprints = extractListSprint(_.get(issue, `fields.${PJ_SPRINTS}`, []));
     let labels = _.get(issue, "fields.labels", []);
     let epicLink = _.get(issue, `fields.${PJ_LIEN_EPIC}`);
@@ -145,9 +148,12 @@ function extractListSprint(sprintStringTab){
     return sprints;
 }
 
-function getDateStatus(changelogStatus, defaultDate, status){
+// Retourne la première date d'entrée dans une étape (colonne racine ou l'une de ses sous-catégories),
+// si elle précède la date par défaut.
+function getDateStatus(changelogStatus, defaultDate, stage, workflow){
+    const stageCodes = workflow.getStageCodes(stage);
     let changeLog = _.find(changelogStatus, changeLog => {
-        return status.includes(_.get(changeLog, "etat"));
+        return stageCodes.includes(_.get(changeLog, "etat"));
     });
     if(changeLog){
         let date = _.get(changeLog, "date");
@@ -158,42 +164,43 @@ function getDateStatus(changelogStatus, defaultDate, status){
     return defaultDate;
 }
 
-function getDateAnalyse(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["-2"]);
+function getDateAnalyse(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.AFFINAGE, workflow);
 }
 
-function getDateAffinage(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["-1"]);
+function getDateAffinage(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.ESTIMATION, workflow);
 }
 
-function getDatePretAFaire(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["0"]);
+function getDatePretAFaire(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.BACKLOG_SPRINT, workflow);
 }
 
-function getDateLivraisonRecette(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["1.1"]);
+function getDateLivraisonRecette(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.ATTENTE_LIVRAISON, workflow);
 }
 
-function getDateBacklogRecette(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["2"]);
+function getDateBacklogRecette(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.BACKLOG_RECETTE, workflow);
 }
 
-function getDateRecette(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["3"]);
+function getDateRecette(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.RECETTE, workflow);
 }
 
-function getDateEnCours(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["1"]);
+function getDateEnCours(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.EN_COURS, workflow);
 }
 
-function getDateMiseEnProd(changelogStatus, defaultDate){
-    return getDateStatus(changelogStatus, defaultDate, ["4"]);
+function getDateMiseEnProd(changelogStatus, defaultDate, workflow){
+    return getDateStatus(changelogStatus, defaultDate, WORKFLOW_STAGES.MEP, workflow);
 }
 
-function getDateDone(changelogStatus, status, created){
-    if(_.get(status, "etat") === "5"){
+// Date de passage à l'étape Terminée, quelle que soit la sous-catégorie de cette étape.
+function getDateDone(changelogStatus, status, created, workflow){
+    if(workflow.isInStage(_.get(status, "etat"), WORKFLOW_STAGES.TERMINE)){
         let changeLog = _.find(changelogStatus, changeLog => {
-            return _.get(changeLog, "etat") === "5";
+            return workflow.isInStage(_.get(changeLog, "etat"), WORKFLOW_STAGES.TERMINE);
         });
         if(changeLog === undefined){
             console.log("incoherente data")
@@ -298,27 +305,30 @@ function getChangeLogStatus(changelog, enumStatus) {
 }
 
 // Calcule les durées historiques du workflow et le Cycle Time défini par les colonnes configurées du projet.
-function getCyclesTimes(changelogStatus, dateCreation, status, ignoreDebit, dates, cycleTimeColumnCodes) {
+// Chaque durée historique couvre une étape entière : la colonne racine et ses sous-catégories (ex. 2, 2.1, 2.2).
+function getCyclesTimes(changelogStatus, dateCreation, status, ignoreDebit, dates, cycleTimeColumnCodes, workflow, cycleTimeEndCodes) {
     const calculateCycleTime = createCycleTimeCalculator(changelogStatus, dateCreation); // Mémorise les calculs déjà effectués pour éviter de reparcourir le changelog pour une même colonne.
-    const cycleTimeBacklogProduit = calculateCycleTime("-3", dates.dateAnalyse);
-    const cycleTimeAffinage = calculateCycleTime("-2", dates.dateAffinage);
-    const cycleTimeEstimation = calculateCycleTime("-1", dates.datePretAFaire);
-    const cycleTimeBacklogSprint = calculateCycleTime("0", dates.dateEnCours);
-    const cycleTimeEnCours = calculateCycleTime("1", dates.dateLivraisonRecette);
-    //const cycleTimeEnCoursDev = calculateCycleTime("1", undefined, 1);
-    //const cycleTimeEnCoursRevueTest = calculateCycleTime("1", undefined, 2);
-    const cycleTimeEnAttenteLivraison = calculateCycleTime("1.1", dates.dateBacklogRecette);
-    const cycleTimeBacklogRecette = calculateCycleTime("2", dates.dateRecette);
-    const cycleTimeRecette = calculateCycleTime("3", dates.dateMiseEnProd);
-    const cycleTimeMEP = calculateCycleTime("4", dates.dateDone);
+    const calculateStageTime = (stage, dateDone) => calculateCycleTime(workflow.getStageCodes(stage), dateDone);
+    const cycleTimeBacklogProduit = calculateStageTime(WORKFLOW_STAGES.BACKLOG_PRODUIT, dates.dateAnalyse);
+    const cycleTimeAffinage = calculateStageTime(WORKFLOW_STAGES.AFFINAGE, dates.dateAffinage);
+    const cycleTimeEstimation = calculateStageTime(WORKFLOW_STAGES.ESTIMATION, dates.datePretAFaire);
+    const cycleTimeBacklogSprint = calculateStageTime(WORKFLOW_STAGES.BACKLOG_SPRINT, dates.dateEnCours);
+    const cycleTimeEnCours = calculateStageTime(WORKFLOW_STAGES.EN_COURS, dates.dateLivraisonRecette);
+    const cycleTimeEnAttenteLivraison = calculateStageTime(WORKFLOW_STAGES.ATTENTE_LIVRAISON, dates.dateBacklogRecette);
+    const cycleTimeBacklogRecette = calculateStageTime(WORKFLOW_STAGES.BACKLOG_RECETTE, dates.dateRecette);
+    const cycleTimeRecette = calculateStageTime(WORKFLOW_STAGES.RECETTE, dates.dateMiseEnProd);
+    const cycleTimeMEP = calculateStageTime(WORKFLOW_STAGES.MEP, dates.dateDone);
     const leadTime = ignoreDebit
         ? {time: 0, find: false, done: false}
         : {
             time: cycleTimeBacklogProduit.time + cycleTimeAffinage.time + cycleTimeEstimation.time + cycleTimeBacklogSprint.time + cycleTimeEnCours.time + cycleTimeEnAttenteLivraison.time + cycleTimeBacklogRecette.time + cycleTimeRecette.time + cycleTimeMEP.time,
             find: [cycleTimeBacklogProduit, cycleTimeAffinage, cycleTimeEstimation, cycleTimeBacklogSprint, cycleTimeEnCours, cycleTimeEnAttenteLivraison, cycleTimeBacklogRecette, cycleTimeRecette, cycleTimeMEP].some((cycleTime) => cycleTime.find),
-            done: String(status?.etat) === "5"
+            done: workflow.isInStage(status?.etat, WORKFLOW_STAGES.TERMINE)
         };
-    const configuredCycleTime = getConfiguredCycleTime(cycleTimeColumnCodes, calculateCycleTime, ignoreDebit);
+    const configuredCycleTime = getConfiguredCycleTime(cycleTimeColumnCodes, calculateCycleTime, ignoreDebit, cycleTimeEndCodes);
+    // Nouvelles mesures génériques : temps exact par colonne et temps par étape (sous-catégories comprises).
+    const columnTimes = Object.fromEntries(workflow.codes.map((code) => [code, calculateCycleTime(code)]));
+    const stageTimes = Object.fromEntries(workflow.getRootCodes().map((stage) => [stage, calculateStageTime(stage)]));
 
     return {
         cycleTimeBacklogProduit,
@@ -333,7 +343,9 @@ function getCyclesTimes(changelogStatus, dateCreation, status, ignoreDebit, date
         leadTime,
         configuredCycleTime,
         sle: configuredCycleTime,
-        cycleTimeCodes: cycleTimeColumnCodes
+        cycleTimeCodes: cycleTimeColumnCodes,
+        columnTimes,
+        stageTimes
     };
 }
 
@@ -346,12 +358,14 @@ function getCyclesTimes(changelogStatus, dateCreation, status, ignoreDebit, date
 export const getReworkItems = (key, changeLogs, status, epicLink, labels, project) => {
     let ignoreDebit = _.get(status, "ignoreDebit", false);
     if(ignoreDebit) return undefined;
-    const etatDoneDateMiseEnProd = ["4", "5"];
-    const etatDoneDateBacklogRecette = ["2", "3", "4", "5"] ;
-    const etatDoneDateDone = ["5"];
-    const etatDone = ["2", "3", "4", "5"];
-    const etatEnCours = ["-3", "-2", "-1", "0", "1"];
-    const etatEnCoursDone = ["-3", "-2", "-1", "0", "1", "1.1", "2", "3"];
+    // Les règles s'appliquent par étape : une sous-catégorie (ex. 2.1, 3.2) suit la règle de sa colonne parente.
+    const workflow = getProjectWorkflow(project);
+    const etatDoneDateMiseEnProd = (etat) => workflow.isStageAtOrAfter(etat, WORKFLOW_STAGES.MEP);
+    const etatDoneDateBacklogRecette = (etat) => workflow.isStageAtOrAfter(etat, WORKFLOW_STAGES.BACKLOG_RECETTE);
+    const etatDoneDateDone = (etat) => workflow.isInStage(etat, WORKFLOW_STAGES.TERMINE);
+    const etatDone = (etat) => workflow.isStageAtOrAfter(etat, WORKFLOW_STAGES.BACKLOG_RECETTE);
+    const etatEnCours = (etat) => workflow.isStageAtOrBefore(etat, WORKFLOW_STAGES.EN_COURS);
+    const etatEnCoursDone = (etat) => workflow.isStageAtOrBefore(etat, WORKFLOW_STAGES.RECETTE);
 
     let isOnError = false;
     const changelogStatus = []
@@ -371,14 +385,14 @@ export const getReworkItems = (key, changeLogs, status, epicLink, labels, projec
         const etat = _.get(changeLog, "etat");
         const lastEtat = _.get(changeLog, "lastEtat");
         const lastEtatIgnoreDebit = _.get(changeLog, "lastEtatIgnoreDebit");
-        if(etat !== lastEtat && etatDone.includes(lastEtat)  && etatEnCours.includes(etat) && !lastEtatIgnoreDebit){
+        if(etat !== lastEtat && etatDone(lastEtat)  && etatEnCours(etat) && !lastEtatIgnoreDebit){
             rework["key"] = key;
             if(rework.created === undefined) rework.created = new Date(_.get(changeLog, "date"));
             isOnError = true;
-        }else if(etat !== lastEtat && etatEnCoursDone.includes(lastEtat) && etatDone.includes(etat) && isOnError){
-            if(etatDoneDateMiseEnProd.includes(etat) && rework.dateMiseEnProd === undefined) rework.dateMiseEnProd = new Date(_.get(changeLog, "date"));
-            if(etatDoneDateBacklogRecette.includes(etat) && rework.dateBacklogRecette === undefined) rework.dateBacklogRecette = new Date(_.get(changeLog, "date"));
-            if(etatDoneDateDone.includes(etat) && rework.dateDone === undefined) rework.dateDone = new Date(_.get(changeLog, "date"));
+        }else if(etat !== lastEtat && etatEnCoursDone(lastEtat) && etatDone(etat) && isOnError){
+            if(etatDoneDateMiseEnProd(etat) && rework.dateMiseEnProd === undefined) rework.dateMiseEnProd = new Date(_.get(changeLog, "date"));
+            if(etatDoneDateBacklogRecette(etat) && rework.dateBacklogRecette === undefined) rework.dateBacklogRecette = new Date(_.get(changeLog, "date"));
+            if(etatDoneDateDone(etat) && rework.dateDone === undefined) rework.dateDone = new Date(_.get(changeLog, "date"));
         }
 
         if(isOnError){
@@ -387,17 +401,17 @@ export const getReworkItems = (key, changeLogs, status, epicLink, labels, projec
     });
     if(isOnError){
         rework["changelogStatus"] = changelogStatus;
-        const dateDone = getDateDone(changelogStatus, status, _.get(rework, "created"));
-        const dateMiseEnProd = getDateMiseEnProd(changelogStatus, dateDone);
-        const dateRecette = getDateRecette(changelogStatus, dateMiseEnProd);
-        const dateBacklogRecette = getDateBacklogRecette(changelogStatus, dateRecette);
-        const dateLivraisonRecette = getDateLivraisonRecette(changelogStatus, dateBacklogRecette);
-        const dateEnCours = getDateEnCours(changelogStatus, dateLivraisonRecette);
-        const datePretAFaire = getDatePretAFaire(changelogStatus, dateEnCours);
-        const dateAffinage = getDateAffinage(changelogStatus, datePretAFaire);
-        const dateAnalyse = getDateAnalyse(changelogStatus, dateAffinage);
+        const dateDone = getDateDone(changelogStatus, status, _.get(rework, "created"), workflow);
+        const dateMiseEnProd = getDateMiseEnProd(changelogStatus, dateDone, workflow);
+        const dateRecette = getDateRecette(changelogStatus, dateMiseEnProd, workflow);
+        const dateBacklogRecette = getDateBacklogRecette(changelogStatus, dateRecette, workflow);
+        const dateLivraisonRecette = getDateLivraisonRecette(changelogStatus, dateBacklogRecette, workflow);
+        const dateEnCours = getDateEnCours(changelogStatus, dateLivraisonRecette, workflow);
+        const datePretAFaire = getDatePretAFaire(changelogStatus, dateEnCours, workflow);
+        const dateAffinage = getDateAffinage(changelogStatus, datePretAFaire, workflow);
+        const dateAnalyse = getDateAnalyse(changelogStatus, dateAffinage, workflow);
         const cycleTimeColumnCodes = getCycleTimeColumnCodes(project);
-        const cyclesTimes = getCyclesTimes(changelogStatus, _.get(rework, "created"), status, false, {dateDone, dateMiseEnProd, dateRecette, dateBacklogRecette, dateLivraisonRecette, dateEnCours, datePretAFaire, dateAffinage, dateAnalyse}, cycleTimeColumnCodes);
+        const cyclesTimes = getCyclesTimes(changelogStatus, _.get(rework, "created"), status, false, {dateDone, dateMiseEnProd, dateRecette, dateBacklogRecette, dateLivraisonRecette, dateEnCours, datePretAFaire, dateAffinage, dateAnalyse}, cycleTimeColumnCodes, workflow, getCycleTimeEndCodes(project));
         rework.cycleTimes = cyclesTimes;
         rework.cyclesTimes = cyclesTimes;
         return rework;

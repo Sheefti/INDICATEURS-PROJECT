@@ -11,7 +11,7 @@ async function mapIssueToEpic(issue) {
     }
 }
 
-async function getColorStyle(Key) {
+async function getColorStyle(key) {
     if (!key) {
         return { color: "#000000", backgroundColor: "#666262" };
     };
@@ -19,9 +19,9 @@ async function getColorStyle(Key) {
     const data = new TextEncoder().encode(key);
     const hashBuffer = await crypto.subtle.digest("SHA-256", data);
     const hashArray = [...new Uint8Array(hashBuffer)];
-    const textColor = `#${hashArray.slice(0, 3).map(b => b.toString(16).padStart(2, "0").join(""))}`;
+    const textColor = `#${hashArray.slice(0, 3).map(b => b.toString(16).padStart(2, "0")).join("")}`;
     const bgRgb = hashArray.slice(0, 3).map(c => Math.round(c + (255 - c) * 0.85));
-    const backgroundColor = `#${bgRgb.map(c => c.toString(16).padStart(2, "0").join(""))}`;
+    const backgroundColor = `#${bgRgb.map(c => c.toString(16).padStart(2, "0")).join("")}`;
     return {
         color: textColor,
         backgroundColor: backgroundColor

@@ -1,4 +1,4 @@
-import AuthService from '../services/authService.js';
+import AuthService from '../services/AuthService.js';
 import AuditLogService from '../services/AuditLogService.js';
 
 export const login = async (req, res) => {
